@@ -39,3 +39,9 @@ def test_generation_flow() -> None:
     assert job["status"] in {"processing", "completed"}
     if job["status"] == "completed":
         assert job["output_url"] is not None
+
+
+def test_preview_page() -> None:
+    response = client.get("/preview")
+    assert response.status_code == 200
+    assert "Preview: AI Video Generation MVP" in response.text

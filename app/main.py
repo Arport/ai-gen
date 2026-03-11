@@ -1,13 +1,17 @@
 from __future__ import annotations
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
 
 from .schemas import GenerationDetail, GenerationRequest, GenerationResponse
 from .services import GenerationService
 
 API_KEY = "startup-demo-key"
 
+
 app = FastAPI(title="Startup Kling-like AI Generator", version="0.1.0")
+templates = Jinja2Templates(directory="app/templates")
 service = GenerationService()
 
 
@@ -19,6 +23,11 @@ def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/preview", response_class=HTMLResponse)
+def preview(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(request=request, name="preview.html")
 
 
 @app.post("/v1/generations", response_model=GenerationResponse, dependencies=[Depends(require_api_key)])

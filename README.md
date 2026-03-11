@@ -17,6 +17,7 @@ Ini fondasi aplikasi **AI generate video** ala Kling untuk kebutuhan startup: ce
 
 ## Endpoint
 - `GET /health` : health check.
+- `GET /preview` : halaman web preview interaktif.
 - `POST /v1/generations` : submit job generation.
 - `GET /v1/generations/{job_id}` : cek status hasil generation.
 
@@ -27,6 +28,8 @@ source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
+
+Buka `http://127.0.0.1:8000/preview` untuk coba generate dari UI sederhana.
 
 ## Testing
 ```bash

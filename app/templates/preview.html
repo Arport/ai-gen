@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Startup Kling-like AI Generator Preview</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 2rem; max-width: 760px; }
+      h1 { margin-bottom: 0.5rem; }
+      p { color: #444; }
+      form { display: grid; gap: 0.75rem; margin-top: 1rem; }
+      label { font-weight: 600; }
+      input, textarea, select, button { padding: 0.6rem; font-size: 1rem; }
+      textarea { min-height: 90px; resize: vertical; }
+      button { cursor: pointer; }
+      .card { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-top: 1rem; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    </style>
+  </head>
+  <body>
+    <h1>Preview: AI Video Generation MVP</h1>
+    <p>Gunakan API key demo: <span class="mono">startup-demo-key</span></p>
+
+    <form id="generation-form">
+      <label for="api-key">API Key</label>
+      <input id="api-key" value="startup-demo-key" required />
+
+      <label for="prompt">Prompt</label>
+      <textarea id="prompt" required>A cinematic drone shot in a neon city, rainy night, ultra realistic</textarea>
+
+      <label for="duration">Duration (seconds)</label>
+      <input id="duration" type="number" min="2" max="30" value="5" required />
+
+      <label for="ratio">Aspect Ratio</label>
+      <select id="ratio">
+        <option value="16:9">16:9</option>
+        <option value="9:16">9:16</option>
+        <option value="1:1">1:1</option>
+      </select>
+
+      <button type="submit">Generate</button>
+    </form>
+
+    <div class="card" id="result">Belum ada job.</div>
+
+    <script>
+      const form = document.getElementById('generation-form');
+      const result = document.getElementById('result');
+
+      async function pollJob(jobId, apiKey) {
+        for (let i = 0; i < 15; i += 1) {
+          const response = await fetch(`/v1/generations/${jobId}`, {
+            headers: { 'x-api-key': apiKey },
+          });
+          const data = await response.json();
+
+          result.innerHTML = `
+            <strong>Job:</strong> <span class="mono">${data.job_id}</span><br />
+            <strong>Status:</strong> ${data.status}<br />
+            <strong>Output URL:</strong> ${data.output_url ?? '-'}
+          `;
+
+          if (data.status === 'completed' || data.status === 'failed') {
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const apiKey = document.getElementById('api-key').value;
+        const payload = {
+          prompt: document.getElementById('prompt').value,
+          duration_seconds: Number(document.getElementById('duration').value),
+          aspect_ratio: document.getElementById('ratio').value,
+        };
+
+        result.textContent = 'Mengirim job...';
+
+        const response = await fetch('/v1/generations', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+          },
+          body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) {
+          result.textContent = `Gagal submit: ${response.status}`;
+          return;
+        }
+
+        const data = await response.json();
+        result.innerHTML = `Job terkirim. ID: <span class="mono">${data.job_id}</span>. Menunggu hasil...`;
+        await pollJob(data.job_id, apiKey);
+      });
+    </script>
+  </body>
+</html>
